@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Know Where Photos Don't</title>
+<meta name="description" content="A training-free place-knowledge prior from GeoNames and CLIP that plugs into any image geolocator and helps most where geotagged training photos are scarce.">
+<meta property="og:title" content="Know Where Photos Don't: A Place-Knowledge Prior for Image Geolocation">
+<meta property="og:description" content="A training-free GeoNames + CLIP prior that improves four geolocator families, most where training photos are scarce.">
+<meta property="og:image" content="static/coverage_map.jpg">
+<meta name="theme-color" content="#1f4e8c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<script>/* apply saved or system theme before first paint */try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<style>
+/* VOICE: quiet, modern research page; findings stated plainly, every number taken from the paper.
+   IDEA: an atlas legend: red = few training photos, blue = many, carried from the map into every chart.
+   PICTURE: the MP-16 coverage map as the hero, then an interactive results explorer.
+   COLOUR and TYPE: white and soft grey bands, ink #0f1115, blue-green palette: ocean blue #1f4e8c, sky #1f6fa5, teal #12807a, forest green #2e7d32 (used for "sparse"); Inter Tight headings, Inter body.
+   LAYOUT: sticky top bar with section links, 1080px column, alternating full-width bands, cards in a 2-col grid. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1014);--band:light-dark(#f6f7f9,#14171c);--ink:light-dark(#0f1115,#eceef2);
+  --soft:light-dark(#5b616d,#a3aab6);--line:light-dark(#e4e6eb,#262a32);
+  --blue:light-dark(#1f4e8c,#8db7f0);--teal:light-dark(#12807a,#6fd6c8);--teal-t:light-dark(#e4f5f3,#11292a);--sky:light-dark(#1f6fa5,#7cc0ee);--sky-t:light-dark(#e7f3fa,#14283a);--ramp:linear-gradient(90deg,#2e7d32,#4caf50,#26a69a,#1f6fa5,#1f4e8c);--blue-t:light-dark(#e8eefb,#1b2640);--green:light-dark(#2e7d32,#86d68c);--green-t:light-dark(#e8f5e9,#15291a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,18px)}
+.band{padding:clamp(48px,7vw,88px) 0}.band.alt{background:var(--band)}
+
+/* top bar */
+.top{position:relative;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+@media(min-width:900px){.top{position:sticky;top:0}}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:58px}
+.mark{display:flex;align-items:center;gap:9px;font:700 15px "Inter Tight",sans-serif;color:var(--ink);text-decoration:none;white-space:nowrap;flex:none}
+.mark i{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,var(--green) 0 50%,var(--blue) 50% 100%)}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.nav a{flex:none;padding:8px 11px;border-radius:8px;color:var(--soft);text-decoration:none;font-size:14.5px;font-weight:500}
+.nav a:hover,.nav a:focus-visible{color:var(--ink);background:var(--band);outline:none}
+
+/* hero */
+.hero p{margin-left:auto;margin-right:auto}
+.hero{padding:clamp(52px,8vw,96px) 0 clamp(36px,5vw,56px);text-align:center}
+.pill{display:inline-block;font-size:13.5px;font-weight:500;color:var(--blue);background:var(--blue-t);padding:5px 12px;border-radius:999px;margin-bottom:22px}
+h1{font:700 clamp(34px,5.6vw,58px)/1.04 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0 auto;max-width:14em;text-wrap:balance}
+.sub{font-size:clamp(18px,2.2vw,22px);color:var(--soft);margin:16px auto 0;max-width:34em;text-wrap:balance;line-height:1.4}
+.authors{margin:28px 0 0;font-size:17px;font-weight:500}.authors a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.authors sup,.aff sup{color:var(--soft);font-weight:400}
+.aff{margin:4px 0 0;color:var(--soft);font-size:15px}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
+.btns a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;transition:border-color .15s,transform .15s}
+.btns a:hover,.btns a:focus-visible{border-color:var(--blue);transform:translateY(-1px);outline:none}
+.btns a.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btns a.soon{color:var(--soft);pointer-events:none}
+.btns a.soon small{font-weight:500;font-size:12px;color:var(--soft);border-left:1px solid var(--line);padding-left:8px}
+.btns svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* figures */
+figure{margin:0}
+.frame{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(10px,2vw,22px);cursor:zoom-in;display:block;width:100%;font:inherit}
+.frame img{display:block;width:100%;height:auto}
+.frame:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+figcaption{color:var(--soft);font-size:14.5px;margin-top:12px;line-height:1.55}
+figcaption b{color:var(--ink);font-weight:600}
+.hint{float:right;font-size:12.5px;margin-left:12px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2vw,24px);margin-top:clamp(36px,5vw,56px)}
+.stats div{border-top:3px solid var(--line);padding:14px 16px 16px;border-radius:0 0 14px 14px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.stats div:nth-child(1){border-color:var(--green);background:var(--green-t)}.stats div:nth-child(1) b{color:var(--green)}
+.stats div:nth-child(2){border-color:var(--teal);background:var(--teal-t)}.stats div:nth-child(2) b{color:var(--teal)}
+.stats div:nth-child(3){border-color:var(--sky);background:var(--sky-t)}.stats div:nth-child(3) b{color:var(--sky)}
+.stats div:nth-child(4){border-color:var(--blue);background:var(--blue-t)}.stats div:nth-child(4) b{color:var(--blue)}
+.stats b{display:block;font:700 clamp(28px,4vw,42px)/1 "Inter Tight",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.stats span{display:block;margin-top:8px;font-size:14px;color:var(--soft);line-height:1.4}
+
+/* sections */
+.eyebrow{font-size:14px;font-weight:600;color:var(--blue);margin:0 0 8px}
+h2{font:700 clamp(26px,3.4vw,36px)/1.12 "Inter Tight",sans-serif;letter-spacing:-.015em;margin:0 0 18px;max-width:22em;text-wrap:balance}
+h3{font:600 18px/1.3 "Inter Tight",sans-serif;margin:0 0 6px}
+p{margin:0 0 14px;max-width:72ch}
+.lead{font-size:18px}
+.tldr{border-left:3px solid var(--green);padding:4px 0 4px 18px;margin:0 0 28px;font-size:18px;max-width:72ch}
+
+/* method steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:28px 0 32px;counter-reset:s}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--blue-t);color:var(--blue);font:700 15px "Inter Tight",sans-serif;margin-bottom:14px}
+.step p{font-size:15px;color:var(--soft);margin:0}
+.step{border-top:3px solid var(--blue)}
+.step:nth-child(1){border-top-color:var(--teal)}.step:nth-child(1)::before{background:var(--teal-t);color:var(--teal)}
+.step:nth-child(2){border-top-color:var(--sky)}.step:nth-child(2)::before{background:var(--sky-t);color:var(--sky)}
+.chip{display:inline-block;font:13px "JetBrains Mono",monospace;background:var(--band);border:1px solid var(--line);padding:1px 7px;border-radius:6px;color:var(--ink);white-space:nowrap}
+.eq{max-width:none;font:italic 19px/1.4 Georgia,"Times New Roman",serif;text-align:center;padding:18px;margin:0 0 16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow-x:auto;white-space:nowrap}
+.eq sub{font-size:.7em}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:8px}
+.two div{padding:18px 20px;border-radius:14px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--sky)}
+.two div+div{border-left-color:var(--blue)}
+.two p{font-size:15px;color:var(--soft);margin:0}
+
+/* explorer */
+.ex{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.5vw,28px);margin-top:24px}
+.ctrls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:20px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--band);border-radius:12px}
+.seg button{min-height:38px;padding:0 13px;border:0;border-radius:9px;background:transparent;color:var(--soft);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.seg button:focus-visible{outline:2px solid var(--blue)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--soft);margin-bottom:14px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.row{display:grid;grid-template-columns:96px minmax(0,1fr) 150px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row .nm{font-weight:600;font-size:15px}
+.trk{position:relative;height:30px}
+.trk .a,.trk .b{position:absolute;left:0;height:12px;border-radius:4px;transition:width .45s ease}
+.trk .a{top:2px;background:color-mix(in srgb,var(--blue) 28%,transparent)}
+.trk .b{top:16px;background:var(--blue)}
+.trk .ref{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--green);transition:left .45s ease}
+.val{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.val b{color:var(--blue)}
+.val small{display:block;color:var(--soft);font-size:12.5px}
+.row.na .trk,.row.na .val{opacity:.45}
+.exnote{font-size:13.5px;color:var(--soft);margin:14px 0 0}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;background:var(--bg)}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;background:var(--band)}
+tr.p td{font-weight:600}tr.p td:first-child{font-weight:400;color:var(--soft);padding-left:22px}
+tr.ref td{color:var(--soft)}td.best{color:var(--blue)}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px}
+.card{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--bg)}
+.card .k{display:block;font:700 30px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;color:var(--blue);margin-bottom:12px;white-space:nowrap}
+.card .k.r{color:var(--green)}
+.card p{font-size:15px;color:var(--soft);margin:0}
+.card{border-left:4px solid var(--blue)}
+.card:nth-child(1){border-left-color:var(--green);background:linear-gradient(135deg,var(--green-t),var(--bg) 60%)}
+.card:nth-child(2){background:linear-gradient(135deg,var(--blue-t),var(--bg) 60%)}
+.card:nth-child(3){border-left-color:var(--teal);background:linear-gradient(135deg,var(--teal-t),var(--bg) 60%)}.card:nth-child(3) .k{color:var(--teal)}
+.card:nth-child(4){border-left-color:var(--sky);background:linear-gradient(135deg,var(--sky-t),var(--bg) 60%)}.card:nth-child(4) .k{color:var(--sky)}
+.card .tag{padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--bg) 60%,transparent);border:1px solid var(--line)}
+
+/* release + bib */
+.rel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.rel div{padding:20px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.rel p{font-size:15px;color:var(--soft);margin:0}
+.rel div{border-top:3px solid var(--blue)}.rel div:nth-child(1){border-top-color:var(--green)}.rel div:nth-child(2){border-top-color:var(--sky)}.rel div:nth-child(3){border-top-color:var(--teal)}
+.code{position:relative;margin-top:20px}
+.code pre{margin:0;background:#0f1115;color:#e7e9ee;border-radius:14px;padding:22px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",monospace}
+.code button{position:absolute;top:10px;right:10px;min-height:34px;padding:0 13px;border-radius:8px;border:1px solid #333944;background:#1b1f26;color:#e7e9ee;font:500 13px Inter,sans-serif;cursor:pointer}
+.code button:focus-visible{outline:2px solid #8db0ff}
+footer{border-top:1px solid var(--line);padding:32px 0 44px;color:var(--soft);font-size:14px}
+
+footer a{color:var(--soft)}
+
+dialog{border:0;padding:0;background:transparent;max-width:min(96vw,1600px);max-height:94vh}
+dialog::backdrop{background:rgb(10 12 16/.82)}
+dialog img{display:block;max-width:100%;max-height:94vh;border-radius:10px;background:#fff;cursor:zoom-out}
+
+/* colour + orientation */
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--ramp);z-index:30;pointer-events:none}
+.top{border-bottom:0}.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ramp);opacity:.55}
+.nav a[aria-current=true]{color:var(--ink);background:var(--band)}
+.nav a[aria-current=true]::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--blue);margin-right:7px;vertical-align:2px}
+.band.alt{background:linear-gradient(180deg,var(--band),color-mix(in srgb,var(--band) 70%,var(--blue-t)))}
+.eyebrow{display:inline-flex;align-items:center;gap:0;padding:4px 11px 4px 9px;border-radius:999px;background:var(--blue-t)}
+/* at a glance */
+.glance{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin:0 0 28px}
+.gcard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px}
+.gcard h3{margin-bottom:14px}
+.gbar{margin:0 0 14px}.gbar:last-of-type{margin-bottom:6px}
+.gbar .lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:6px}
+.gbar .lab b{font-variant-numeric:tabular-nums}
+.gbar .tr{height:14px;border-radius:4px;background:var(--band);overflow:hidden}
+.gbar .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--green);min-width:4px}
+.gbar.pop .tr i{background:color-mix(in srgb,var(--green) 45%,var(--bg))}
+.gnote{font-size:13.5px;color:var(--soft);margin:10px 0 0}
+.facts{display:grid;gap:10px}
+.facts div{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.facts b{font:700 24px/1 "Inter Tight",sans-serif;min-width:3.4em;letter-spacing:-.02em}
+.facts span{font-size:14px;color:var(--soft);line-height:1.35}
+.facts div:nth-child(1){border-left:4px solid var(--green)}.facts div:nth-child(1) b{color:var(--green)}
+.facts div:nth-child(2){border-left:4px solid var(--teal)}.facts div:nth-child(2) b{color:var(--teal)}
+.facts div:nth-child(3){border-left:4px solid var(--blue)}.facts div:nth-child(3) b{color:var(--blue)}
+/* gain heatmap */
+.heat{margin-top:20px}
+.heat h3{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline}
+.heat h3 small{font:400 13px Inter,sans-serif;color:var(--soft)}
+.hm{display:grid;grid-template-columns:130px repeat(5,minmax(0,1fr));gap:3px;margin-top:12px;font-variant-numeric:tabular-nums}
+.hm .hd{font-size:12.5px;font-weight:600;color:var(--soft);padding:4px 2px;text-align:center}
+.hm .rl{font-size:14px;font-weight:600;display:flex;flex-direction:column;justify-content:center}
+.hm .rl small{font-weight:400;color:var(--soft);font-size:12px}
+.hm .c{display:grid;place-items:center;min-height:46px;border-radius:6px;font-size:14px;font-weight:600;color:var(--ink);cursor:default;transition:background .3s}
+.hm .c.hi{color:var(--bg)}
+.hm .c.ns{background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--soft) 22%,transparent) 5px 6px)}
+.hm .c small{display:block;font-size:10.5px;font-weight:500;opacity:.85;line-height:1}
+.hm .c.na{background:var(--band);color:var(--soft);font-weight:400;font-size:12.5px}
+.hscale{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft);margin-top:10px}
+.hscale i{flex:0 0 140px;height:8px;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 10%,var(--bg)),var(--blue))}
+.fam{display:block;font-size:12px;font-weight:400;color:var(--soft)}
+/* hero rule */
+.rule{display:block;width:72px;height:4px;border-radius:4px;margin:20px auto 0;background:linear-gradient(90deg,var(--green),var(--blue))}
+/* numbered eyebrows */
+.eyebrow b{font:600 12.5px "JetBrains Mono",monospace;color:var(--soft);margin-right:8px;letter-spacing:.02em}
+/* step headline numbers */
+.step .big{display:block;font:700 26px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;color:var(--ink);margin:14px 0 4px}
+.step .big+small{display:block;font-size:13px;color:var(--soft);margin-bottom:10px}
+/* card tags */
+.tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+/* re-ranking demo */
+.demo{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.5vw,28px);margin:8px 0 32px}
+.demo-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 20px;margin-bottom:16px}
+.demo-hd h3{margin:0}.demo-hd small{color:var(--soft);font-size:13px}
+.slider{display:flex;align-items:center;gap:14px;margin-bottom:18px;font-size:14.5px;font-weight:500}
+.slider input{flex:1;max-width:340px;accent-color:var(--blue)}
+.slider output{font:500 14px "JetBrains Mono",monospace;min-width:4ch}
+.cand{display:grid;grid-template-columns:170px minmax(0,1fr) 64px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cand .nm{font-weight:600;font-size:15px}.cand .nm small{display:block;font-weight:400;color:var(--soft);font-size:12.5px}
+.cand .bar{height:14px;border-radius:4px;background:color-mix(in srgb,var(--blue) 28%,transparent);transition:width .35s ease}
+.cand.win .bar{background:var(--blue)}
+.cand .pct{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.cand .badge{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;vertical-align:1px}
+.badge.t{background:var(--green-t);color:var(--green)}.badge.w{background:var(--blue-t);color:var(--blue)}
+.demo .exnote{margin-top:12px}
+/* footer columns */
+.foot{display:grid;grid-template-columns:2fr 1fr 1fr;gap:24px;padding-bottom:24px}
+.foot h4{font:600 13px Inter,sans-serif;color:var(--ink);margin:0 0 10px}
+.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.foot .mark{margin-bottom:8px}
+.foot-bt{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+
+/* theme toggle */
+.theme{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;transition:border-color .15s}
+.theme:hover,.theme:focus-visible{border-color:var(--blue);outline:none}
+.theme svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme=dark] .theme .moon,:root:not([data-theme=dark]) .theme .sun{display:none}
+/* earth background: fixed globe behind the page; sections are veiled so it reads as a backdrop */
+:root{--sky1:light-dark(#e6f0fb,#0a1626);--sky2:light-dark(#f7f9fc,#04060a);--veil:color-mix(in srgb,var(--bg) 84%,transparent);--halo:light-dark(#5d9be0,#3d7bff)}
+html{background:var(--sky2)}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(70% 60% at 50% 56%,var(--sky1),var(--sky2))}
+#earth{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+#earth.on{opacity:1}
+.earth-fb{position:fixed;z-index:-1;pointer-events:none;border-radius:50%;background:url(static/earth/earth-day.jpg) 0 0/auto 100% repeat-x;box-shadow:inset -28px -14px 70px rgb(0 0 0/.45),inset 10px 6px 40px rgb(255 255 255/.12),0 0 50px 6px color-mix(in srgb,var(--halo) 55%,transparent);animation:spin 160s linear infinite}
+:root[data-theme=dark] .earth-fb{background-image:url(static/earth/earth-night.jpg)}
+@keyframes spin{to{background-position:-200% 0}}
+.hero{background:transparent}
+/* frosted panels keep hero text readable wherever the globe sits */
+.hero-copy,.hero figcaption{background:color-mix(in srgb,var(--bg) 64%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);border:1px solid color-mix(in srgb,var(--bg) 60%,transparent);box-shadow:0 10px 40px rgb(15 30 60/.10)}
+.hero-copy{max-width:920px;margin:0 auto;padding:clamp(24px,3.2vw,38px) clamp(16px,3vw,40px);border-radius:24px}
+.hero figcaption{padding:12px 16px;border-radius:14px}
+/* light: darker greys so text holds up over the daytime Earth; dark: near-clear panel so the night Earth shows */
+:root:not([data-theme=dark]) .hero-copy .sub,:root:not([data-theme=dark]) .hero-copy .aff,:root:not([data-theme=dark]) .hero figcaption{color:#2f3540}
+:root[data-theme=dark] .hero-copy,:root[data-theme=dark] .hero figcaption{background:color-mix(in srgb,var(--bg) 30%,transparent);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border-color:rgb(255 255 255/.07);box-shadow:none}
+.band{background:var(--veil)}
+.band.alt{background:linear-gradient(180deg,color-mix(in srgb,var(--band) 84%,transparent),color-mix(in srgb,color-mix(in srgb,var(--band) 70%,var(--blue-t)) 84%,transparent))}
+footer{background:var(--veil)}
+
+@media(max-width:860px){.glance{grid-template-columns:minmax(0,1fr)}.hm{grid-template-columns:96px repeat(5,minmax(0,1fr))}.hm .hd{font-size:11px}.steps,.rel{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.two,.cards{grid-template-columns:minmax(0,1fr)}.row,.cand{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.row .trk,.cand .bar{grid-column:1/-1;grid-row:2}.foot{grid-template-columns:minmax(0,1fr)}.row .trk{grid-column:1/-1;grid-row:2}.hint{display:none}.mark span{display:none}.hero-copy{padding:22px 10px}.btns a{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.trk .a,.trk .b,.trk .ref,.btns a,.cand .bar,.hm .c{transition:none}.earth-fb{animation:none}}
+</style>
+</head>
+<body>
+
+<canvas id="earth" aria-hidden="true"></canvas>
+<div class="progress" id="prog" aria-hidden="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#top"><i></i><span>Know Where Photos Don't</span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#overview">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a href="#findings">Findings</a><a href="#coverage">Coverage</a><a href="#release">Release</a><a href="#citation">Citation</a>
+    </nav>
+    <button class="theme" id="theme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+    <span class="pill">Training-free · works with any geolocator</span>
+    <h1>Know Where Photos Don't</h1>
+    <span class="rule" aria-hidden="true"></span>
+    <p class="sub">A Place-Knowledge Prior for Image Geolocation</p>
+    <!-- Add co-authors as: <a href="...">Name</a><sup>1</sup>, and list affiliations below -->
+    <p class="authors"><a href="https://dinuransika.github.io">Dinura Dissanayake</a><sup>1</sup>, <a href="https://engineering.jhu.edu/vpatel36/vishal-patel/">Vishal M. Patel</a><sup>1</sup></p>
+    <p class="aff"><sup>1</sup>Johns Hopkins University</p>
+    <nav class="btns" aria-label="Paper links">
+      <a href="#" class="soon"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>Paper<small>soon</small></a>
+      <a href="#" class="soon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9 9l-2 3 2 3M15 9l2 3-2 3"/></svg>arXiv<small>soon</small></a>
+      <a href="#" class="soon"><svg viewBox="0 0 24 24"><path d="M9 19c-4 1.5-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>Code<small>soon</small></a>
+      <a href="#" class="soon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Test splits<small>soon</small></a>
+    </nav>
+    </div>
+
+    <figure style="margin-top:clamp(36px,5vw,56px);text-align:left">
+      <button class="frame" type="button" aria-label="Enlarge coverage map"><img src="static/fig_scarcity_teaser.png" alt="World map of inhabited 71 km cells coloured by number of MP-16 training photographers; most of Africa, Russia, Central Asia, South America and China are red (five or fewer), while Western Europe and the United States are blue." width="2400" height="1201"></button>
+      <figcaption><span class="hint">Click to enlarge</span><b>Where geotagged training photos are scarce.</b> MP-16 training photographers per inhabited 71 km cell (grey: no GeoNames populated place). Sparse cells (≤5 photographers) hold 30% of the world's population but only 2.2% of MP-16 training photos.</figcaption>
+    </figure>
+
+    <div class="stats" style="text-align:left">
+      <div><b>71.4%</b><span>of 15,850 inhabited cells are sparse (≤5 training photographers)</span></div>
+      <div><b>31 / 38</b><span>comparisons improve significantly; none hurt at ≥200 km</span></div>
+      <div><b>+8.0</b><span>points at 750 km for GeoCLIP on sparse cells</span></div>
+      <div><b>0</b><span>geotagged training photos or retraining needed</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="overview">
+  <div class="wrap">
+    <p class="eyebrow"><b>01</b>Overview</p>
+    <h2>Abstract</h2>
+    <p class="tldr">A gazetteer names every inhabited place on Earth, photographed or not. Matching a photo against those names with CLIP gives a prior that improves any geolocator, most where training photos are missing.</p>
+    <div class="glance">
+      <div class="gcard">
+        <h3>Sparse cells: many people, almost no training photos</h3>
+        <div class="gbar pop"><div class="lab"><span>Share of world population</span><b>30%</b></div><div class="tr"><i style="width:30%"></i></div></div>
+        <div class="gbar"><div class="lab"><span>Share of MP-16 training photos</span><b>2.2%</b></div><div class="tr"><i style="width:2.2%"></i></div></div>
+        <p class="gnote">Inhabited 71 km cells with ≤5 MP-16 training photographers. The two shares differ by a factor of about 14.</p>
+      </div>
+      <div class="facts">
+        <div><b>28%</b><span>of inhabited cells contain no MP-16 photos at all</span></div>
+        <div><b>59%</b><span>have at most five photographers</span></div>
+        <div><b>100%</b><span>have a GeoNames place, region and country name</span></div>
+      </div>
+    </div>
+    <p>Worldwide image geolocators learn from geotagged images, yet these images cover the world unevenly. In MP-16, the standard training set, 28% of inhabited 71 km cells contain no photos and 59% have at most five photographers. A gazetteer like GeoNames does not have this gap. We call a cell inhabited when GeoNames lists a populated place in it, so every inhabited cell, photographed or not, comes with a named place, region, and country. We turn this knowledge into a training-free prior that plugs into any geolocator. CLIP matches the query photo against GeoNames descriptions of 15,850 inhabited cells, and the resulting text prior re-scores the candidates that the geolocator proposes with no geotagged training photos and no retraining. A few hyperparameters per model are selected on a labeled validation split under one rule. Across four distinct geolocator families (GeoCLIP, G3, GeoRanker, and the OSV-5M baseline) and five test sets, it significantly improves 31 of 38 comparisons and never significantly hurts at 200 km or beyond. On held-out images from sparse cells, it adds 2.1 to 11.5 points at 750 km and enables GeoCLIP to match or exceed zero-shot open MLLMs that we tested at country scale. Used standalone, the prior is not beaten by any specialized geolocator at 750 km in these sparse cells. Geolocators pull ahead only as training coverage grows, and adding targeted photos to a retrieval database helps only the cells that receive them, confirming that visual coverage still matters at city scale. Ablations verify that the gain comes from the correct place names rather than a population prior. We release coverage-stratified test splits alongside a leakage audit of YFCC4k.</p>
+  </div>
+</section>
+
+<section class="band" id="method">
+  <div class="wrap">
+    <p class="eyebrow"><b>02</b>Method</p>
+    <h2>How can place names help where there are no photos?</h2>
+    <div class="steps">
+      <div class="step"><h3>Describe every inhabited cell</h3><p>Up to 11 GeoNames descriptions per 71 km cell: its largest towns, region, country and named natural features.</p><span class="big">15,850</span><small>inhabited cells · 160,249 texts</small></div>
+      <div class="step"><h3>Score the photo against them</h3><p>CLIP ViT-L/14-336 embeds the photo and each cell's averaged text vector, giving a distribution over cells.</p><span class="big">0</span><small>geotagged photos used</small></div>
+      <div class="step"><h3>Re-score the geolocator's candidates</h3><p>The geolocator keeps its own candidates; the prior only re-ranks them.</p><span class="big">4</span><small>geolocator families · no retraining</small></div>
+    </div>
+    <div class="demo" id="demo">
+      <div class="demo-hd"><h3>Try it: how β re-ranks a geolocator's guesses</h3><small>Toy numbers, for illustration only</small></div>
+      <p style="font-size:15px;color:var(--soft)">A photo from a small town in Malawi, a sparse region. The geolocator's top guess is Nairobi, where it has seen many more photos. Raise β to give the place-name prior more weight.</p>
+      <label class="slider">β <input type="range" id="beta" min="0" max="1" step="0.01" value="0"><output id="betav">0.00</output></label>
+      <div id="cands"></div>
+      <p class="exnote">Bars show softmax(s(y) + β log p<sub>text</sub>) over the three candidates. The geolocator's own candidates stay fixed; only their order changes.</p>
+    </div>
+    <p class="eq">p<sub>text</sub>(c | v) ∝ exp(⟨v, t<sub>c</sub>⟩ / T) &nbsp;&nbsp;&nbsp; ŷ = argmax<sub>y∈C</sub> &nbsp;s(y) + β log p<sub>text</sub>(cell(y) | v)</p>
+    <figure>
+      <button class="frame" type="button" aria-label="Enlarge method diagram"><img src="static/method.png" alt="Diagram: GeoNames cell text and the query photo are encoded with CLIP to give p_text over cells; Use 1 takes its argmax as a reference, Use 2 adds beta times log p_text to the scores of any geolocator's candidates." width="1024" height="368" style="max-width:820px;margin:0 auto"></button>
+      <figcaption><b>The text prior and its two uses.</b> Use 1: its best cell is a geotag-free reference for every geolocator. Use 2: it re-scores the candidates a geolocator already proposes, with an optional confidence gate.</figcaption>
+    </figure>
+    <div class="two">
+      <div><h3>One tuning rule for all models</h3><p>β, temperature, smoothing and a gate are picked to maximise 200 km accuracy on the Sparse-YFCC validation half, losing at most 0.5 points at 25 or 200 km on Im2GPS3k and OSV-5M validation.</p></div>
+      <div><h3>Four different families</h3><p>Retrieval (GeoCLIP), retrieval-augmented generation (G3), ranking (GeoRanker) and classification (OSV-5M baseline), each compared with and without the prior on the same checkpoint and database.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="results">
+  <div class="wrap">
+    <p class="eyebrow"><b>03</b>Main results</p>
+    <h2>The prior helps every geolocator family</h2>
+    <p>Pick a test set and a distance. Held-out test halves, except Dense-YFCC and YFCC4k, which never enter tuning.</p>
+    <div class="ex">
+      <div class="ctrls">
+        <div class="seg" id="sets" role="group" aria-label="Test set"></div>
+        <div class="seg" id="dist" role="group" aria-label="Distance"></div>
+      </div>
+      <div class="legend"><span><i style="background:color-mix(in srgb,var(--blue) 28%,transparent)"></i>model alone</span><span><i style="background:var(--blue)"></i>model + text prior</span><span><i style="background:none;border-left:2px dashed var(--green);width:6px;border-radius:0"></i><span id="refl">text prior alone</span></span></div>
+      <div id="bars"></div>
+      <p class="exnote">Accuracy (% of photos within the distance). "n.s." = not significant after Holm correction over 38 comparisons (photographer bootstrap); no comparison is significantly worse. GeoCLIP is not evaluated on YFCC4k, 9.7% of whose photos are in its training set.</p>
+    </div>
+    <div class="ex heat">
+      <h3><span id="hmt">Gain from the prior at 750 km, every model and test set</span><small>points of accuracy; hatched = not significant</small></h3>
+      <div class="hm" id="hm" role="table" aria-label="Gain from the text prior by model and test set"></div>
+      <div class="hscale"><span>smaller gain</span><i></i><span>larger gain</span></div>
+    </div>
+    <details>
+      <summary>Full table</summary>
+      <div class="scroll"><table><thead><tr><th rowspan="2">Model</th><th colspan="2">Sparse-YFCC</th><th colspan="2">Dense-YFCC</th><th colspan="2">Im2GPS3k</th><th colspan="2">YFCC4k</th><th colspan="2">OSV-5M</th></tr><tr><th>200</th><th>750</th><th>200</th><th>750</th><th>200</th><th>750</th><th>200</th><th>750</th><th>200</th><th>750</th></tr></thead><tbody id="tb"></tbody></table></div>
+    </details>
+  </div>
+</section>
+
+<section class="band" id="findings">
+  <div class="wrap">
+    <p class="eyebrow"><b>04</b>Findings</p>
+    <h2>Where photos are missing, no specialized geolocator beats place names</h2>
+    <figure>
+      <button class="frame" type="button" aria-label="Enlarge sparse versus dense comparison"><img src="static/sparse_gap.png" alt="Dot plot of accuracy within 750 km minus the text prior alone. In sparse cells GeoCLIP, G3 and OSV-5M are below zero and GeoRanker ties; with the prior GeoCLIP moves above zero. In dense cells G3 and GeoRanker are above zero." width="1800" height="507"></button>
+      <figcaption><span class="hint">Click to enlarge</span><b>Accuracy within 750 km minus the text prior alone.</b> Open markers: model alone; filled: with the prior. Sparse-YFCC test half (n=6,900) and Dense-YFCC (n=5,991).</figcaption>
+    </figure>
+    <div class="cards">
+      <div class="card"><span class="tag">Country scale</span><span class="k r">36.4% vs 29.7%</span><h3>Errors start at the country</h3><p>In sparse cells the prior alone finds the right country more often than GeoCLIP, and more often than every other visual model. GeoCLIP's whole sparse gain at 200 km comes from fixing country errors.</p></div>
+      <div class="card"><span class="tag">Ablation</span><span class="k">19 / 19</span><h3>Place names, not population</h3><p>True cell descriptions beat descriptions shuffled within the country in every model–set pair at 750 km (18 significant). Population or coverage priors fused the same way give zero gain.</p></div>
+      <div class="card"><span class="tag">vs. open MLLMs</span><span class="k">+13.8</span><h3>Ahead of open MLLMs on sparse photos</h3><p>On low-coverage photos at 750 km, GeoCLIP with the prior is 13.8 points above zero-shot Qwen2.5-VL-72B, and level with it where coverage is high.</p></div>
+      <div class="card"><span class="tag">Leakage check</span><span class="k">39 / 6,900</span><h3>Not memorisation</h3><p>Only 39 Sparse-YFCC test photos appear in Re-LAION-2B-en. Without them, GeoCLIP's gain at 750 km is unchanged at +8.0.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="coverage">
+  <div class="wrap">
+    <p class="eyebrow"><b>05</b>Coverage</p>
+    <h2>Visual coverage still matters</h2>
+    <figure>
+      <button class="frame" type="button" aria-label="Enlarge coverage trend"><img src="static/coverage_trend.png" alt="Three line plots of accuracy minus the text prior by number of MP-16 training photographers per cell. For GeoCLIP, G3 and GeoRanker the gap rises from about zero in sparse bins to 10 to 17 points at 200 km; OSV-5M stays below zero." width="1800" height="552"></button>
+      <figcaption><span class="hint">Click to enlarge</span><b>The gap to the prior grows with MP-16 coverage</b> for models trained on MP-16, but not for OSV-5M, trained on street view only (within-country, n=13,654 Flickr test photos).</figcaption>
+    </figure>
+    <div class="two" style="margin-top:24px">
+      <div><h3>+4.0 to +7.5 points per tenfold</h3><p>Within countries, the MP-16 models' lead over the prior at 200 km grows by this much for every tenfold increase in training photographers.</p></div>
+      <div><h3>Targeted photos help where they land</h3><p>Adding 57,587 sparse-cell photos to the retrieval database lifts G3 and GeoRanker by 2.2 and 4.1 points at 200 km in the cells that receive them, and not elsewhere. 64,824 random photos do nothing. At 750 km the prior still adds +1.5 on top.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="release">
+  <div class="wrap">
+    <p class="eyebrow"><b>06</b>Release</p>
+    <h2>Data and audits</h2>
+    <div class="rel">
+      <div><h3>Sparse-YFCC</h3><p>12.4k YFCC100M photos from inhabited cells with at most five MP-16 photographers, photographer-disjoint from our MP-16 copy and retrieval database.</p></div>
+      <div><h3>Dense-YFCC</h3><p>5,991 photos from cells with 6–20, 21–100 and over 100 photographers, with a country mix matched to Sparse-YFCC.</p></div>
+      <div><h3>YFCC4k leakage audit</h3><p>Masking YFCC4k photographers drops G3 from 26.9% to 19.8% at 25 km, mostly through the same photographers' nearby photos, not exact duplicates.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="citation">
+  <div class="wrap">
+    <p class="eyebrow"><b>07</b>Citation</p>
+    <h2>BibTeX</h2>
+    <div class="code"><button type="button" id="copy">Copy</button>
+<pre id="bib">@article{dissanayake2026knowwhere,
+  title   = {Know Where Photos Don't: A Place-Knowledge Prior for Image Geolocation},
+  author  = {Dissanayake, Dinura and Patel, Vishal M.},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <div class="foot">
+    <div><a class="mark" href="#top"><i></i><span>Know Where Photos Don't</span></a><p style="margin:0;font-size:14px">A training-free place-knowledge prior for image geolocation.<br>Johns Hopkins University</p></div>
+    <div><h4>Sections</h4><ul><li><a href="#method">Method</a></li><li><a href="#results">Results</a></li><li><a href="#findings">Findings</a></li><li><a href="#citation">Citation</a></li></ul></div>
+    <div><h4>Resources</h4><ul><li>Paper · soon</li><li>arXiv · soon</li><li>Code · soon</li><li>Test splits · soon</li></ul></div>
+  </div>
+  <div class="foot-bt"><span>© 2026 Know Where Photos Don't</span><span>Figures from the paper · Earth imagery: NASA Blue Marble and Black Marble.</span></div>
+</div></footer>
+
+<dialog id="lb" aria-label="Enlarged figure"><img alt=""></dialog>
+
+<script>
+// theme toggle: saved choice wins; otherwise follow the system setting
+{
+const root=document.documentElement,btn=document.getElementById('theme'),mq=matchMedia('(prefers-color-scheme: dark)');
+const label=()=>{const n=root.dataset.theme==='dark'?'light':'dark';btn.setAttribute('aria-label',`Switch to ${n} mode`);btn.title=`Switch to ${n} mode`};
+const set=(t,save)=>{root.dataset.theme=t;label();if(save)try{localStorage.setItem('theme',t)}catch(e){}dispatchEvent(new Event('themechange'))};
+if(!root.dataset.theme)root.dataset.theme=mq.matches?'dark':'light';
+label();
+btn.addEventListener('click',()=>set(root.dataset.theme==='dark'?'light':'dark',true));
+mq.addEventListener('change',e=>{let s=null;try{s=localStorage.getItem('theme')}catch(_){}if(!s)set(e.matches?'dark':'light')});
+}
+// earth background: a ray-cast globe in one WebGL2 shader; day texture in light mode, night lights in dark mode
+(()=>{
+const cv=document.getElementById('earth'),root=document.documentElement,still=matchMedia('(prefers-reduced-motion: reduce)');
+const SRC=['static/earth/earth-day.jpg','static/earth/earth-night.jpg'];
+const want=()=>root.dataset.theme==='dark'?1:0;
+// globe centre and radius in CSS px
+const place=(w,h)=>{const R=Math.max(140,Math.min(w*.44,h*.42));return{x:w/2,y:h*.56,R}};
+let fb=null,fade=1,stop=false,raf=0;
+const onScroll=()=>{fade=1-.45*Math.min(1,scrollY/innerHeight);if(fb)fb.style.opacity=fade;else kick()};
+addEventListener('scroll',onScroll,{passive:true});
+// CSS globe for when WebGL2 is missing or refuses the image (Chrome does for pages opened from file://)
+function fallback(){
+  if(fb)return;stop=true;cancelAnimationFrame(raf);cv.remove();
+  fb=document.createElement('div');fb.className='earth-fb';fb.setAttribute('aria-hidden','true');document.body.prepend(fb);
+  const fit=()=>{const p=place(innerWidth,innerHeight);Object.assign(fb.style,{left:p.x-p.R+'px',top:p.y-p.R+'px',width:2*p.R+'px',height:2*p.R+'px'})};
+  addEventListener('resize',fit);fit();onScroll();
+}
+const gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});
+if(!gl)return fallback();
+const VS=`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const FS=`#version 300 es
+precision highp float;
+uniform vec2 C;uniform float R,lon,tilt,nm,dpr,t,fade;uniform sampler2D dayT,nightT;
+out vec4 o;
+const float PI=3.14159265,TAU=6.28318531;
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){
+  vec2 p=(gl_FragCoord.xy-C)/R;
+  float r=length(p),z=sqrt(max(1.-r*r,0.));
+  vec3 n=vec3(p,z);
+  float ct=cos(tilt),st=sin(tilt);
+  vec3 q=vec3(n.x,n.y*ct+n.z*st,n.z*ct-n.y*st);
+  vec2 uv=vec2(fract((atan(q.x,q.z)+lon)/TAU+.5),.5-asin(clamp(q.y,-1.,1.))/PI);
+  vec2 dx=dFdx(uv),dy=dFdy(uv);float u2=fract(uv.x+.5),dx2=dFdx(u2),dy2=dFdy(u2);
+  if(abs(dx2)+abs(dy2)<abs(dx.x)+abs(dy.x)){dx.x=dx2;dy.x=dy2;}
+  vec3 d=textureGrad(dayT,uv,dx,dy).rgb,nt=textureGrad(nightT,uv,dx,dy).rgb;
+  vec3 L=normalize(vec3(-.55,.45,.75));
+  float df=max(dot(n,L),0.),water=smoothstep(.04,.18,d.b-max(d.r,d.g));
+  vec3 day=d*(.72+.5*df)+pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),24.)*water*.35; // bright, sunlit
+  float lit=smoothstep(0.,.3,nt.r-nt.b*.8); // warm city lights
+  vec3 night=nt*1.2+vec3(1.,.74,.36)*lit*1.05+vec3(.004,.01,.03)*(.3+df);
+  vec3 halo=mix(vec3(.55,.8,1.),vec3(.2,.42,1.),nm);
+  vec3 g=mix(mix(day,night,nm),halo,pow(1.-z,2.6)*mix(.4,.65,nm));
+  float aa=1.25/R,disk=smoothstep(1.+aa,1.-aa,r),e=max(r-1.,0.);
+  float ga=.8*exp(-e*18.)+.22*exp(-e*4.5);
+  float h=hash(floor(gl_FragCoord.xy/(1.5*dpr)));
+  float s=smoothstep(.9965,1.,h)*nm*(.75+.25*sin(t*1.7+h*900.));
+  vec4 sky=vec4(halo*ga,ga)+vec4(vec3(s),s)*(1.-ga);
+  o=(vec4(g,1.)*disk+sky*(1.-disk))*fade;
+}`;
+const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
+const pr=gl.createProgram();
+try{gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr))}
+catch(e){console.warn(e);return fallback()}
+gl.useProgram(pr);
+const U=n=>gl.getUniformLocation(pr,n),u={C:U('C'),R:U('R'),lon:U('lon'),tilt:U('tilt'),nm:U('nm'),dpr:U('dpr'),t:U('t'),fade:U('fade')};
+gl.uniform1i(U('dayT'),0);gl.uniform1i(U('nightT'),1);
+const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+const tex=[[22,52,96],[6,12,24]].map((c,i)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([...c,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);return t});
+const ready=[0,0],asked=[0,0],idle=window.requestIdleCallback||(f=>setTimeout(f,2500));
+function load(i){
+  if(asked[i])return;asked[i]=1;
+  const im=new Image();
+  im.onload=()=>{
+    if(stop)return;
+    gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);
+    try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im)}catch(e){return fallback()}
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    ready[i]=1;
+    if(i===want())cv.classList.add('on');
+    idle(()=>load(1-i)); // fetch the other texture once idle so a theme switch can crossfade
+    kick();
+  };
+  im.src=SRC[i];
+}
+let nm=want(),time=0,last=performance.now();
+const SPIN=Math.PI*2/160, LON0=.35, TILT=.38; // one turn per 160 s, start over Africa, north tilted toward us
+function draw(){
+  const dpr=Math.min(devicePixelRatio||1,2),cw=cv.clientWidth,ch=cv.clientHeight,w=Math.round(cw*dpr),h=Math.round(ch*dpr),p=place(cw,ch);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  gl.viewport(0,0,w,h);
+  gl.uniform2f(u.C,p.x*dpr,(ch-p.y)*dpr);gl.uniform1f(u.R,p.R*dpr);gl.uniform1f(u.lon,LON0-SPIN*time);gl.uniform1f(u.tilt,TILT);
+  gl.uniform1f(u.nm,nm);gl.uniform1f(u.dpr,dpr);gl.uniform1f(u.t,time);gl.uniform1f(u.fade,fade);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function frame(now){
+  raf=0;if(stop)return;
+  const dt=Math.min(.1,(now-last)/1000),moving=!still.matches,target=want();last=now;
+  if(moving)time+=dt;
+  if(ready[target]&&nm!==target)nm=target>nm?Math.min(target,nm+dt/.8):Math.max(target,nm-dt/.8);
+  draw();
+  if(moving||(ready[target]&&nm!==target))kick();
+}
+function kick(){if(!raf&&!stop)raf=requestAnimationFrame(frame)}
+addEventListener('themechange',()=>{load(want());kick()});
+addEventListener('resize',kick);
+still.addEventListener('change',kick);
+document.addEventListener('visibilitychange',()=>{last=performance.now();kick()});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();stop=true;cv.remove()});
+onScroll();load(want());
+})();
+</script>
+<script>
+{
+const S=["Sparse-YFCC","Dense-YFCC","Im2GPS3k","YFCC4k","OSV-5M"];
+// per model: per set [alone200, alone750, prior200, prior750]
+const D={
+ "GeoCLIP":[[4.8,21.4,6.7,29.4],[21.4,37.5,24.3,44.2],[45.7,64.2,49.1,68.5],null,[13.2,41.7,17.9,49.6]],
+ "G3":[[4.8,22.4,5.2,24.6],[23.8,39.9,24.4,42.3],[50.6,68.7,52.2,70.8],[34.6,56.4,36.9,60.1],[12.6,40.4,14.2,44.5]],
+ "GeoRanker":[[5.4,25.3,6.0,27.4],[26.7,43.9,27.3,46.1],[57.6,73.8,57.8,74.2],[37.5,60.1,38.9,62.5],[16.6,47.0,17.7,48.9]],
+ "OSV-5M":[[1.3,9.7,3.1,21.2],[8.8,21.3,18.2,39.5],[26.0,42.7,41.8,63.9],[12.6,29.4,28.0,53.7],[47.5,66.0,48.5,69.9]]};
+const T=[[5.7,26.3],[16.3,38.0],[36.3,60.2],[28.0,51.9],[14.6,47.0]];
+const NS=new Set(["G3|0|0","G3|1|0","G3|2|0","GeoRanker|1|0","GeoRanker|2|0","GeoRanker|2|1","OSV-5M|4|0"]);
+const F={"GeoCLIP":"Retrieval","G3":"Retrieval-augmented generation","GeoRanker":"Ranking","OSV-5M":"Classification"};
+let st={s:0,d:1};
+const seg=(el,labels,key)=>{el.innerHTML=labels.map((l,i)=>`<button type="button" data-i="${i}">${l}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=+b.dataset.i;draw()});};
+const sets=document.getElementById('sets'),dist=document.getElementById('dist');
+seg(sets,S,'s');seg(dist,["200 km","750 km"],'d');
+function draw(){
+  for(const [el,k] of [[sets,'s'],[dist,'d']])el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st[k]));
+  const {s,d}=st, ref=T[s][d];
+  const vals=Object.values(D).flatMap(m=>m[s]?[m[s][d],m[s][d+2]]:[]).concat(ref);
+  const mx=Math.ceil(Math.max(...vals)/10)*10;
+  document.getElementById('refl').textContent=`text prior alone = ${ref.toFixed(1)}%`;
+  document.getElementById('bars').innerHTML=Object.entries(D).map(([n,m])=>{
+    const v=m[s];
+    if(!v)return `<div class="row na"><span class="nm">${n}<span class="fam">${F[n]}</span></span><div class="trk"></div><span class="val"><small>not evaluated</small></span></div>`;
+    const a=v[d],b=v[d+2],g=b-a,ns=NS.has(`${n}|${s}|${d}`);
+    return `<div class="row"><span class="nm">${n}<span class="fam">${F[n]}</span></span><div class="trk"><div class="a" style="width:${a/mx*100}%"></div><div class="b" style="width:${b/mx*100}%"></div><div class="ref" style="left:${ref/mx*100}%"></div></div><span class="val">${a.toFixed(1)} → <b>${b.toFixed(1)}</b><small>${g>=0?'+':''}${g.toFixed(1)} pts${ns?' · n.s.':''}</small></span></div>`;
+  }).join('');
+  heat();
+}
+function heat(){
+  const d=st.d, G=Object.values(D).flatMap(m=>m.filter(Boolean).map(v=>v[d+2]-v[d])), gm=Math.max(...G);
+  document.getElementById('hmt').textContent=`Gain from the prior at ${d?750:200} km, every model and test set`;
+  let h='<span class="hd" role="columnheader"></span>'+S.map(x=>`<span class="hd" role="columnheader">${x}</span>`).join('');
+  for(const [n,m] of Object.entries(D)){
+    h+=`<span class="rl" role="rowheader">${n}<small>${F[n]}</small></span>`;
+    m.forEach((v,i)=>{
+      if(!v){h+='<span class="c na" role="cell" title="Not evaluated: YFCC4k overlaps GeoCLIP training data">–</span>';return}
+      const g=v[d+2]-v[d], ns=NS.has(`${n}|${i}|${d}`), pct=Math.round(10+90*Math.sqrt(g/gm));
+      h+=`<span class="c${pct>58?' hi':''}${ns?' ns':''}" role="cell" style="background-color:color-mix(in srgb,var(--blue) ${pct}%,var(--bg))" title="${n} on ${S[i]} at ${d?750:200} km: ${v[d].toFixed(1)} → ${v[d+2].toFixed(1)} (${g>=0?'+':''}${g.toFixed(1)} pts${ns?', not significant':''})">${g>=0?'+':''}${g.toFixed(1)}${ns?'<small>n.s.</small>':''}</span>`;
+    });
+  }
+  document.getElementById('hm').innerHTML=h;
+}
+draw();
+// progress bar + active section in nav
+const pg=document.getElementById('prog'),navA=[...document.querySelectorAll('.nav a')];
+addEventListener('scroll',()=>{const e=document.documentElement;pg.style.width=(e.scrollTop/(e.scrollHeight-e.clientHeight)*100)+'%'},{passive:true});
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting)navA.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+x.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('main section[id]').forEach(x=>io.observe(x))}
+// full table
+const rows=Object.entries(D).flatMap(([n,m])=>[[n,m.flatMap(v=>v?[v[0],v[1]]:[null,null])],["+ text prior",m.flatMap(v=>v?[v[2],v[3]]:[null,null]),1]]).concat([["Text prior alone",T.flat(),2]]);
+const best=rows[0][1].map((_,i)=>Math.max(...rows.slice(0,8).map(r=>r[1][i]??-1)));
+document.getElementById('tb').innerHTML=rows.map(([n,v,k])=>`<tr class="${k===1?'p':k===2?'ref':''}"><td>${n}</td>${v.map((x,i)=>x==null?'<td>–</td>':`<td class="${k!==2&&x===best[i]?'best':''}">${x.toFixed(1)}</td>`).join('')}</tr>`).join('');
+// re-ranking demo (toy numbers)
+const C=[["Nairobi, Kenya","well covered",1.6,.08,0],["Southern Malawi","sparse",1.2,.45,1],["Johannesburg, S. Africa","well covered",1.0,.05,0]];
+const be=document.getElementById('beta'),bv=document.getElementById('betav'),cd=document.getElementById('cands');
+function rr(){const b=+be.value;bv.textContent=b.toFixed(2);
+  const z=C.map(c=>c[2]+b*Math.log(c[3])),m=Math.max(...z),e=z.map(x=>Math.exp(x-m)),t=e.reduce((a,x)=>a+x,0),w=z.indexOf(m);
+  cd.innerHTML=C.map((c,i)=>`<div class="cand${i===w?' win':''}"><span class="nm">${c[0]}${c[4]?'<span class="badge t">true</span>':''}${i===w?'<span class="badge w">top</span>':''}<small>${c[1]} · s=${c[2].toFixed(1)} · p<sub>text</sub>=${c[3].toFixed(2)}</small></span><div class="bar" style="width:${(e[i]/t*100).toFixed(1)}%"></div><span class="pct">${(e[i]/t*100).toFixed(0)}%</span></div>`).join('');}
+be.addEventListener('input',rr);rr();
+// lightbox
+const lb=document.getElementById('lb'),li=lb.querySelector('img');
+document.querySelectorAll('.frame').forEach(f=>f.addEventListener('click',()=>{const im=f.querySelector('img');li.src=im.src;li.alt=im.alt;try{lb.showModal()}catch(e){}}));
+lb.addEventListener('click',()=>lb.close());
+// copy
+const cb=document.getElementById('copy');
+cb.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('bib').textContent);cb.textContent='Copied'}catch(e){cb.textContent='Select to copy'}setTimeout(()=>cb.textContent='Copy',1800)});
+}
+</script>
+</body>
+</html>
