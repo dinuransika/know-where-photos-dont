@@ -28,7 +28,7 @@
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:var(--blue)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,18px)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 clamp(18px,4vw,64px)}
 .band{padding:clamp(48px,7vw,88px) 0}.band.alt{background:var(--band)}
 
 /* top bar */
@@ -37,8 +37,8 @@ a{color:var(--blue)}
 .top .wrap{display:flex;align-items:center;gap:20px;min-height:58px}
 .mark{display:flex;align-items:center;gap:9px;font:700 15px "Inter Tight",sans-serif;color:var(--ink);text-decoration:none;white-space:nowrap;flex:none}
 .mark i{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,var(--green) 0 50%,var(--blue) 50% 100%)}
-.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
-.nav a{flex:none;padding:8px 11px;border-radius:8px;color:var(--soft);text-decoration:none;font-size:14.5px;font-weight:500}
+.nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.nav a{flex:none;padding:8px 8px;border-radius:8px;color:var(--soft);text-decoration:none;font-size:14.5px;font-weight:500}
 .nav a:hover,.nav a:focus-visible{color:var(--ink);background:var(--band);outline:none}
 
 /* hero */
@@ -261,7 +261,25 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;ba
 .band.alt{background:linear-gradient(180deg,color-mix(in srgb,var(--band) 84%,transparent),color-mix(in srgb,color-mix(in srgb,var(--band) 70%,var(--blue-t)) 84%,transparent))}
 footer{background:var(--veil)}
 
-@media(max-width:860px){.glance{grid-template-columns:minmax(0,1fr)}.hm{grid-template-columns:96px repeat(5,minmax(0,1fr))}.hm .hd{font-size:11px}.steps,.rel{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* example photos */
+.shots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px 14px;margin-top:28px}
+.shot button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--band);cursor:zoom-in;transition:border-color .15s}
+.shot button:hover{border-color:var(--blue)}.shot button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.shot figcaption{font-size:13.5px;margin-top:8px;line-height:1.45}.shot figcaption:empty{display:none}
+.shot figcaption b{display:block}.shot figcaption i,.shot figcaption em{font-style:normal}
+.shot figcaption span{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.shot figcaption .pr{color:var(--blue);font-weight:600}
+.shot button{position:relative}.shot .n{position:absolute;top:8px;left:8px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font:600 12px Inter,sans-serif}
+.shot.on button{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.wmap{margin-top:28px}.wmap[hidden]{display:none}
+.wm{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--bg);overflow:hidden}
+.wm img{display:block;width:100%;height:auto}.wm svg{position:absolute;inset:0;width:100%;height:100%}
+.wm line{stroke:var(--ink);stroke-width:1.2}.wm .dot{fill:var(--ink);stroke:var(--bg);stroke-width:1.5}
+.wm g{cursor:zoom-in;outline:none}.wm g circle{fill:var(--ink);stroke:var(--bg);stroke-width:1.5}.wm g text{fill:var(--bg);font:600 12px Inter,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.wm g.on circle,.wm g:hover circle,.wm g:focus-visible circle{fill:var(--blue)}
+
+@media(max-width:860px){.shots{grid-template-columns:repeat(2,minmax(0,1fr))}.glance{grid-template-columns:minmax(0,1fr)}.hm{grid-template-columns:96px repeat(5,minmax(0,1fr))}.hm .hd{font-size:11px}.steps,.rel{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.two,.cards{grid-template-columns:minmax(0,1fr)}.row,.cand{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.row .trk,.cand .bar{grid-column:1/-1;grid-row:2}.foot{grid-template-columns:minmax(0,1fr)}.row .trk{grid-column:1/-1;grid-row:2}.hint{display:none}.mark span{display:none}.hero-copy{padding:22px 10px}.btns a{padding:0 14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.trk .a,.trk .b,.trk .ref,.btns a,.cand .bar,.hm .c{transition:none}.earth-fb{animation:none}}
 </style>
@@ -274,7 +292,7 @@ footer{background:var(--veil)}
   <div class="wrap">
     <a class="mark" href="#top"><i></i><span>Know Where Photos Don't</span></a>
     <nav class="nav" aria-label="Sections">
-      <a href="#overview">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a href="#findings">Findings</a><a href="#coverage">Coverage</a><a href="#release">Release</a><a href="#citation">Citation</a>
+      <a href="#overview">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a href="#examples">Examples</a><a href="#findings">Findings</a><a href="#coverage">Coverage</a><a href="#release">Release</a><a href="#citation">Citation</a>
     </nav>
     <button class="theme" id="theme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
@@ -392,9 +410,48 @@ footer{background:var(--veil)}
   </div>
 </section>
 
-<section class="band" id="findings">
+<section class="band" id="examples">
   <div class="wrap">
-    <p class="eyebrow"><b>04</b>Findings</p>
+    <p class="eyebrow"><b>04</b>Examples</p>
+    <h2>With the prior, these ten guesses land within 200 km</h2>
+    <p>Ten photos from Sparse-YFCC, our test set of inhabited cells with at most five MP-16 training photographers, selected to show the prior correcting GeoCLIP. Each is labelled with the nearest town and with how far GeoCLIP's guess lands from the true location, alone and with the prior. Click a photo to enlarge it.</p>
+    <div class="shots">
+      <figure class="shot" data-row="1587"><button type="button" aria-label="Enlarge photo: Two puppies on grass in front of a row of small white stupas and a pavilion"><img src="static/photos/1587.jpg" alt="Two puppies on grass in front of a row of small white stupas and a pavilion" width="500" height="335" loading="lazy"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="1642"><button type="button" aria-label="Enlarge photo: Turquoise lake below steep, bare grey mountains"><img src="static/photos/1642.jpg" alt="Turquoise lake below steep, bare grey mountains" width="500" height="500" loading="lazy"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="1954"><button type="button" aria-label="Enlarge photo: Waterfalls running down a mossy cliff, seen from below"><img src="static/photos/1954.jpg" alt="Waterfalls running down a mossy cliff, seen from below" width="500" height="375" loading="lazy"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="3362"><button type="button" aria-label="Enlarge photo: Low coastal town at dusk with a white minaret"><img src="static/photos/3362.jpg" alt="Low coastal town at dusk with a white minaret" width="500" height="193" loading="lazy" style="object-position:100% 50%"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="4540"><button type="button" aria-label="Enlarge photo: Vehicle ferry approaching a landing below rocky hills"><img src="static/photos/4540.jpg" alt="Vehicle ferry approaching a landing below rocky hills" width="500" height="375" loading="lazy"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="7406"><button type="button" aria-label="Enlarge photo: Hiker in red-earth scrubland facing a white salt lake"><img src="static/photos/7406.jpg" alt="Hiker in red-earth scrubland facing a white salt lake" width="500" height="333" loading="lazy"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="7684"><button type="button" aria-label="Enlarge photo: Horses wading through shallow water beside grassland"><img src="static/photos/7684.jpg" alt="Horses wading through shallow water beside grassland" width="500" height="333" loading="lazy"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="8971"><button type="button" aria-label="Enlarge photo: River lock between two white stone towers, seen from a boat"><img src="static/photos/8971.jpg" alt="River lock between two white stone towers, seen from a boat" width="500" height="357" loading="lazy"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="10764"><button type="button" aria-label="Enlarge photo: View along a passenger train on a curve through green bush"><img src="static/photos/10764.jpg" alt="View along a passenger train on a curve through green bush" width="500" height="377" loading="lazy"></button><figcaption></figcaption></figure>
+      <figure class="shot" data-row="12026"><button type="button" aria-label="Enlarge photo: Man in sunglasses beside barbed wire and a desert scrapyard"><img src="static/photos/12026.jpg" alt="Man in sunglasses beside barbed wire and a desert scrapyard" width="500" height="375" loading="lazy"></button><figcaption></figcaption></figure>
+    </div>
+    <figure class="wmap" id="wmap" hidden>
+      <div class="wm"><img src="static/cells_map.png" alt="World map of inhabited 71 km cells with numbered pins where the example photos were taken" width="2160" height="810" loading="lazy"><svg id="pins"></svg></div>
+      <figcaption><b>Where the photos were taken.</b> Each pin marks the town nearest to a photo; numbers match the photos. Each cell is 71 km wide: red cells have at most five MP-16 training photographers, blue cells have more.</figcaption>
+    </figure>
+    <!-- One line per photo. lat,lon is the nearest town (GeoNames); leave both empty to keep a photo off the map. -->
+    <script type="text/csv" id="exdata">
+row,place,lat,lon,base_err,prior_err
+1587,"Trashigang, Bhutan",27.3331,91.5542,16827,189
+1642,"Rŭshon, Tajikistan",37.9449,71.5575,16629,119
+1954,"Moḩammadābād, Iran",,,11912,65
+3362,"Bosaso, Somalia",11.2842,49.1816,6433,175
+4540,"Usagara, Tanzania",-2.6833,33.0000,1567,160
+7406,"Roxby Downs, Australia",-30.5631,136.8955,13323,147
+7684,"Bayanbaraat, Mongolia",46.8667,106.2500,2421,112
+8971,"Kozatske, Ukraine",46.7855,33.3500,12790,178
+10764,"Nanga Eboko, Cameroon",4.6833,12.3667,6893,125
+12026,"Wāshēr, Afghanistan",32.2512,63.8555,2552,58
+</script>
+    <p class="exnote">These are selected successes. Over the whole Sparse-YFCC test half (n=6,900), GeoCLIP lands within 750 km on 21.4% of photos alone and 29.4% with the prior. Photos: YFCC100M, shared on Flickr under Creative Commons licences.</p>
+  </div>
+</section>
+
+<section class="band alt" id="findings">
+  <div class="wrap">
+    <p class="eyebrow"><b>05</b>Findings</p>
     <h2>Where photos are missing, no specialized geolocator beats place names</h2>
     <figure>
       <button class="frame" type="button" aria-label="Enlarge sparse versus dense comparison"><img src="static/sparse_gap.png" alt="Dot plot of accuracy within 750 km minus the text prior alone. In sparse cells GeoCLIP, G3 and OSV-5M are below zero and GeoRanker ties; with the prior GeoCLIP moves above zero. In dense cells G3 and GeoRanker are above zero." width="1800" height="507"></button>
@@ -409,9 +466,9 @@ footer{background:var(--veil)}
   </div>
 </section>
 
-<section class="band alt" id="coverage">
+<section class="band" id="coverage">
   <div class="wrap">
-    <p class="eyebrow"><b>05</b>Coverage</p>
+    <p class="eyebrow"><b>06</b>Coverage</p>
     <h2>Visual coverage still matters</h2>
     <figure>
       <button class="frame" type="button" aria-label="Enlarge coverage trend"><img src="static/coverage_trend.png" alt="Three line plots of accuracy minus the text prior by number of MP-16 training photographers per cell. For GeoCLIP, G3 and GeoRanker the gap rises from about zero in sparse bins to 10 to 17 points at 200 km; OSV-5M stays below zero." width="1800" height="552"></button>
@@ -424,9 +481,9 @@ footer{background:var(--veil)}
   </div>
 </section>
 
-<section class="band" id="release">
+<section class="band alt" id="release">
   <div class="wrap">
-    <p class="eyebrow"><b>06</b>Release</p>
+    <p class="eyebrow"><b>07</b>Release</p>
     <h2>Data and audits</h2>
     <div class="rel">
       <div><h3>Sparse-YFCC</h3><p>12.4k YFCC100M photos from inhabited cells with at most five MP-16 photographers, photographer-disjoint from our MP-16 copy and retrieval database.</p></div>
@@ -436,9 +493,9 @@ footer{background:var(--veil)}
   </div>
 </section>
 
-<section class="band alt" id="citation">
+<section class="band" id="citation">
   <div class="wrap">
-    <p class="eyebrow"><b>07</b>Citation</p>
+    <p class="eyebrow"><b>08</b>Citation</p>
     <h2>BibTeX</h2>
     <div class="code"><button type="button" id="copy">Copy</button>
 <pre id="bib">@article{dissanayake2026knowwhere,
@@ -643,9 +700,52 @@ function rr(){const b=+be.value;bv.textContent=b.toFixed(2);
   const z=C.map(c=>c[2]+b*Math.log(c[3])),m=Math.max(...z),e=z.map(x=>Math.exp(x-m)),t=e.reduce((a,x)=>a+x,0),w=z.indexOf(m);
   cd.innerHTML=C.map((c,i)=>`<div class="cand${i===w?' win':''}"><span class="nm">${c[0]}${c[4]?'<span class="badge t">true</span>':''}${i===w?'<span class="badge w">top</span>':''}<small>${c[1]} · s=${c[2].toFixed(1)} · p<sub>text</sub>=${c[3].toFixed(2)}</small></span><div class="bar" style="width:${(e[i]/t*100).toFixed(1)}%"></div><span class="pct">${(e[i]/t*100).toFixed(0)}%</span></div>`).join('');}
 be.addEventListener('input',rr);rr();
+// example photos: place, distances and map pin, from the CSV block in the Examples section
+{
+const L=document.getElementById('exdata').textContent.trim().split(/\r?\n/).map(l=>l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.trim().replace(/^"|"$/g,'')));
+const H=L.shift(),num=x=>x?+x:NaN,km=x=>x.toLocaleString('en',{maximumFractionDigits:x<10?1:0})+' km';
+const shots=[...document.querySelectorAll('.shot')],pts=[];
+for(const v of L){
+  const r=Object.fromEntries(H.map((h,i)=>[h,v[i]])),k=shots.findIndex(s=>s.dataset.row===r.row);
+  if(k<0)continue;
+  const s=shots[k],c=s.querySelector('figcaption'),la=num(r.lat),lo=num(r.lon),be=num(r.base_err),pe=num(r.prior_err);
+  const add=(tag,txt,val,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;for(const t of val?[txt,val]:[txt]){const i=document.createElement('i');i.textContent=t;e.append(i)}c.append(e)};
+  if(r.place)add('b',r.place);
+  if(Math.abs(la)<=90&&Math.abs(lo)<=180){
+    pts.push({k,la,lo,no:pts.length+1});
+    const n=document.createElement('span');n.className='n';n.textContent=pts.length;s.querySelector('button').append(n);
+  }
+  if(be>=0&&pe>=0){add('span','GeoCLIP',km(be));add('span','+ prior',km(pe),'pr')}
+}
+if(pts.length){
+  const fig=document.getElementById('wmap'),svg=document.getElementById('pins'),TOP=79,BOT=-56,RAD=11; // latitude range of cells_map.png
+  fig.hidden=false;
+  const plot=()=>{
+    const W=svg.clientWidth,Y=svg.clientHeight;if(!W||!Y)return;
+    const q=pts.map(p=>{const x=(p.lo+180)/360*W,y=(TOP-p.la)/(TOP-BOT)*Y;return{...p,x,y,u:x,w:y-RAD-8}});
+    // push the numbers apart (and off other dots) so neighbours stay readable
+    for(let t=0;t<200;t++)for(const a of q){
+      for(const b of q)for(const [bx,by,min] of a===b?[[a.x,a.y,RAD+5]]:[[b.u,b.w,RAD*2+3],[b.x,b.y,RAD+5]]){
+        const dx=a.u-bx,dy=a.w-by,d=Math.hypot(dx,dy)||.01;if(d<min){const f=(min-d)/2;a.u+=dx/d*f;a.w+=dy/d*f}
+      }
+      a.u=Math.min(W-RAD-2,Math.max(RAD+2,a.u));a.w=Math.min(Y-RAD-2,Math.max(RAD+2,a.w));
+    }
+    svg.innerHTML=q.map(p=>`<line x1="${p.x}" y1="${p.y}" x2="${p.u}" y2="${p.w}"/>`).join('')+q.map(p=>`<circle class="dot" cx="${p.x}" cy="${p.y}" r="3.5"/>`).join('')+
+      q.map(p=>`<g data-k="${p.k}" tabindex="0" role="button" aria-label="Enlarge photo ${p.no}"><circle cx="${p.u}" cy="${p.w}" r="${RAD}"/><text x="${p.u}" y="${p.w}">${p.no}</text></g>`).join('');
+  };
+  const pinOf=e=>e.target.closest('g[data-k]'),open=g=>shots[g.dataset.k].querySelector('button').click();
+  svg.addEventListener('click',e=>{const g=pinOf(e);if(g)open(g)});
+  svg.addEventListener('keydown',e=>{const g=pinOf(e);if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(g)}});
+  // pointing at a pin marks its photo, and the other way round
+  const mark=k=>{shots.forEach((s,i)=>s.classList.toggle('on',i===k));svg.querySelectorAll('g').forEach(g=>g.classList.toggle('on',+g.dataset.k===k))};
+  svg.addEventListener('pointerover',e=>{const g=pinOf(e);mark(g?+g.dataset.k:-1)});svg.addEventListener('pointerleave',()=>mark(-1));
+  pts.forEach(p=>{shots[p.k].addEventListener('pointerenter',()=>mark(p.k));shots[p.k].addEventListener('pointerleave',()=>mark(-1))});
+  new ResizeObserver(plot).observe(svg);
+}
+}
 // lightbox
 const lb=document.getElementById('lb'),li=lb.querySelector('img');
-document.querySelectorAll('.frame').forEach(f=>f.addEventListener('click',()=>{const im=f.querySelector('img');li.src=im.src;li.alt=im.alt;try{lb.showModal()}catch(e){}}));
+document.querySelectorAll('.frame,.shot button').forEach(f=>f.addEventListener('click',()=>{const im=f.querySelector('img');li.src=im.src;li.alt=im.alt;try{lb.showModal()}catch(e){}}));
 lb.addEventListener('click',()=>lb.close());
 // copy
 const cb=document.getElementById('copy');
