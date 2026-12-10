@@ -261,6 +261,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;ba
 .band.alt{background:linear-gradient(180deg,color-mix(in srgb,var(--band) 84%,transparent),color-mix(in srgb,color-mix(in srgb,var(--band) 70%,var(--blue-t)) 84%,transparent))}
 footer{background:var(--veil)}
 
+/* intro video */
+.vid{margin-top:clamp(28px,4vw,44px);text-align:left}
+.vbox{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#030813;box-shadow:0 0 0 1px light-dark(rgb(15 30 60/.18),rgb(255 255 255/.14)),0 18px 50px rgb(5 12 30/.28)}
+.vbox video{display:block;width:100%;height:100%}
+.vplay{position:absolute;inset:0;width:100%;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}.vplay[hidden]{display:none}
+.vplay span{position:absolute;left:5.2%;bottom:clamp(14px,9%,64px);display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 20px 0 16px;border-radius:999px;background:#fff;color:#0f1115;font:600 15px Inter,sans-serif;transition:transform .15s}
+.vplay:hover span{transform:scale(1.04)}.vplay:focus-visible{outline:3px solid #8db7f0;outline-offset:-5px}
+.vplay svg{width:16px;height:16px;fill:currentColor}.vplay small{font-size:13.5px;font-weight:500;color:#5b616d;font-variant-numeric:tabular-nums}
+
 /* example photos */
 .shots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px 14px;margin-top:28px}
 .shot button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--band);cursor:zoom-in;transition:border-color .15s}
@@ -313,12 +322,25 @@ footer{background:var(--veil)}
     <p class="authors"><a href="https://dinuransika.github.io">Dinura Dissanayake</a><sup>1</sup>, <a href="https://engineering.jhu.edu/vpatel36/vishal-patel/">Vishal M. Patel</a><sup>1</sup></p>
     <p class="aff"><sup>1</sup>Johns Hopkins University</p>
     <nav class="btns" aria-label="Paper links">
-      <a href="#" class="soon"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>Paper<small>soon</small></a>
+      <a href="#video" class="main" id="vlink"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>Video</a>
+      <!-- <a href="#" class="soon"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>Paper<small>soon</small></a> -->
       <a href="#" class="soon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9 9l-2 3 2 3M15 9l2 3-2 3"/></svg>arXiv<small>soon</small></a>
       <a href="#" class="soon"><svg viewBox="0 0 24 24"><path d="M9 19c-4 1.5-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>Code<small>soon</small></a>
       <a href="#" class="soon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Test splits<small>soon</small></a>
     </nav>
     </div>
+
+    <figure class="vid" id="video">
+      <div class="vbox">
+        <video id="vid" controls playsinline preload="none" poster="static/video_poster.jpg" width="1920" height="1080" aria-label="Introduction video for Know Where Photos Don't">
+          <source src="static/geo_video_narrated.mp4" type="video/mp4">
+          <track kind="captions" src="static/geo_video_narrated.vtt" srclang="en" label="English">
+          <a href="static/geo_video_narrated.mp4">Download the introduction video (MP4)</a>
+        </video>
+        <button class="vplay" id="vplay" type="button" aria-label="Play the introduction video, 5 minutes 13 seconds" hidden><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>Play video <small>5:13</small></span></button>
+      </div>
+      <figcaption><b>Introduction to the paper.</b> Why geolocators struggle where training photos are scarce, and how place names help. Narrated, with English captions.</figcaption>
+    </figure>
 
     <figure style="margin-top:clamp(36px,5vw,56px);text-align:left">
       <button class="frame" type="button" aria-label="Enlarge coverage map"><img src="static/fig_scarcity_teaser.png" alt="World map of inhabited 71 km cells coloured by number of MP-16 training photographers; most of Africa, Russia, Central Asia, South America and China are red (five or fewer), while Western Europe and the United States are blue." width="2400" height="1201"></button>
@@ -429,21 +451,21 @@ footer{background:var(--veil)}
     </div>
     <figure class="wmap" id="wmap" hidden>
       <div class="wm"><img src="static/cells_map.png" alt="World map of inhabited 71 km cells with numbered pins where the example photos were taken" width="2160" height="810" loading="lazy"><svg id="pins"></svg></div>
-      <figcaption><b>Where the photos were taken.</b> Each pin marks the town nearest to a photo; numbers match the photos. Each cell is 71 km wide: red cells have at most five MP-16 training photographers, blue cells have more.</figcaption>
+      <figcaption><b>Where the photos were taken.</b> Pin numbers match the photos. Each cell is 71 km wide: red cells have at most five MP-16 training photographers, blue cells have more.</figcaption>
     </figure>
-    <!-- One line per photo. lat,lon is the nearest town (GeoNames); leave both empty to keep a photo off the map. -->
+    <!-- One line per photo. lat,lon is the photo's location to 0.1 degree; leave both empty to keep a photo off the map. -->
     <script type="text/csv" id="exdata">
 row,place,lat,lon,base_err,prior_err
-1587,"Trashigang, Bhutan",27.3331,91.5542,16827,189
-1642,"Rŭshon, Tajikistan",37.9449,71.5575,16629,119
-1954,"Moḩammadābād, Iran",,,11912,65
-3362,"Bosaso, Somalia",11.2842,49.1816,6433,175
-4540,"Usagara, Tanzania",-2.6833,33.0000,1567,160
-7406,"Roxby Downs, Australia",-30.5631,136.8955,13323,147
-7684,"Bayanbaraat, Mongolia",46.8667,106.2500,2421,112
-8971,"Kozatske, Ukraine",46.7855,33.3500,12790,178
-10764,"Nanga Eboko, Cameroon",4.6833,12.3667,6893,125
-12026,"Wāshēr, Afghanistan",32.2512,63.8555,2552,58
+1587,"Trashigang, Bhutan",27.3,91.5,16827,189
+1642,"Rŭshon, Tajikistan",38.3,72.6,16629,119
+1954,"Moḩammadābād, Iran",30.6,51.9,11912,65
+3362,"Bosaso, Somalia",11.3,49.2,6433,175
+4540,"Usagara, Tanzania",-2.7,32.9,1567,160
+7406,"Roxby Downs, Australia",-31.4,137.0,13323,147
+7684,"Bayanbaraat, Mongolia",46.9,105.9,2421,112
+8971,"Kozatske, Ukraine",46.8,33.4,12790,178
+10764,"Nanga Eboko, Cameroon",4.7,12.3,6893,125
+12026,"Wāshēr, Afghanistan",32.1,64.0,2552,58
 </script>
     <p class="exnote">These are selected successes. Over the whole Sparse-YFCC test half (n=6,900), GeoCLIP lands within 750 km on 21.4% of photos alone and 29.4% with the prior. Photos: YFCC100M, shared on Flickr under Creative Commons licences.</p>
   </div>
@@ -684,6 +706,12 @@ function heat(){
   document.getElementById('hm').innerHTML=h;
 }
 draw();
+// intro video: cover button until first play, then the browser's own controls
+const vd=document.getElementById('vid'),vp=document.getElementById('vplay');
+vd.controls=false;vp.hidden=false;
+const vStart=()=>{vp.hidden=true;vd.controls=true;const p=vd.play();if(p)p.catch(()=>{})};
+vp.onclick=()=>{vStart();vd.focus({preventScroll:true})};
+document.getElementById('vlink').addEventListener('click',vStart);
 // progress bar + active section in nav
 const pg=document.getElementById('prog'),navA=[...document.querySelectorAll('.nav a')];
 addEventListener('scroll',()=>{const e=document.documentElement;pg.style.width=(e.scrollTop/(e.scrollHeight-e.clientHeight)*100)+'%'},{passive:true});
